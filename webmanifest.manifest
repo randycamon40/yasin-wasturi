@@ -1,0 +1,44 @@
+{
+  "name": "Surat Yasin Virtual - Wasturi bin Supardi",
+  "short_name": "Yasin Wasturi",
+  "description": "Surat Yasin virtual untuk keluarga Wasturi bin Supardi - doa, Yasin, foto, dan ziarah.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDFBF7",
+  "theme_color": "#0F3D2E",
+  "lang": "id",
+  "categories": [
+    "lifestyle",
+    "books",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
