@@ -172,8 +172,8 @@ html[data-latf=sistem]{--latf:system-ui,-apple-system,"Segoe UI",Roboto,"Helveti
 .stat.g{background:var(--gd2)}
 .stat b{display:block;font-size:22px;line-height:1.2}
 .stat small{font-size:11px;font-weight:700;color:var(--mu)}
-input[type=text],textarea{width:100%;border-radius:14px;border:1.5px solid var(--ln);background:var(--bg);padding:13px 14px;font-size:16px;outline:0}
-input[type=text]:focus,textarea:focus{border-color:var(--pr)}
+input[type=text],input[type=password],textarea{width:100%;border-radius:14px;border:1.5px solid var(--ln);background:var(--bg);padding:13px 14px;font-size:16px;outline:0}
+input[type=text]:focus,input[type=password]:focus,textarea:focus{border-color:var(--pr)}
 label.l{display:block;font-size:12px;font-weight:700;color:var(--mu);margin-bottom:6px}
 .msg{font-size:12.5px;font-weight:700;color:var(--pr);text-align:center;margin-top:8px}
 .err{font-size:13px;font-weight:700;color:var(--er);background:var(--er2);border-radius:12px;padding:10px 12px;text-align:center;margin-top:12px}
@@ -832,7 +832,7 @@ function Akun(){
   $('p','k','MASUK'),
   $('p','mu',{style:{fontSize:13,marginTop:4}},'Masuk dengan nama dan password. Nama yang sama selalu membuka data yang sama di HP mana pun. Kalau nama belum terdaftar, kamu bisa membuat akun baru.'),
   $('div','mt',h('label',{className:'l',htmlFor:'ln'},'Nama'),h('input',{id:'ln',type:'text',value:nm,autoComplete:'username',onChange:e=>{setNm(e.target.value);setAsk(false);setMsg('')}})),
-  $('div','mt',h('label',{className:'l',htmlFor:'lp'},'Password'),h('input',{id:'lp',type:'password',value:pw,autoComplete:'off',onChange:e=>{setPw(e.target.value);setAsk(false);setMsg('')},onKeyDown:e=>{if(e.key==='Enter')submit()}})),
+  $('div','mt',h('label',{className:'l',htmlFor:'lp'},'Password'),h('input',{id:'lp',type:'password',value:pw,autoComplete:'off',style:{appearance:'none',WebkitAppearance:'none'},onChange:e=>{setPw(e.target.value);setAsk(false);setMsg('')},onKeyDown:e=>{if(e.key==='Enter')submit()}})),
   msg&&h('p',{className:ask?'msg':'err',role:'status',style:ask?{color:'var(--gd)'}:null},msg),
   h('button',{className:'btn mt',disabled:X.busy,onClick:submit},ask?'Buat Akun Baru':'Masuk / Daftar'),
   $('p','mu tc',{style:{fontSize:12,marginTop:10}},'Pakai password sederhana yang mudah diingat, jangan password penting milikmu.'))}
