@@ -164,7 +164,7 @@ html[data-latf=sistem]{--latf:system-ui,-apple-system,"Segoe UI",Roboto,"Helveti
 .day{aspect-ratio:1;border-radius:14px;background:var(--s2);font-weight:700;font-size:14px;position:relative;display:flex;align-items:center;justify-content:center;color:var(--tx)}
 .day.mk{background:var(--pr);color:var(--prx)}
 .day.sel{outline:2px solid var(--gd);outline-offset:1px}
-.day.td{box-shadow:inset 0 0 0 1.5px var(--pr)}
+.day.td{box-shadow:inset 0 0 0 1.5px var(--pr)}.dow:first-child{color:var(--er)}.day.minggu{color:var(--er)}.day.libur{color:var(--er);box-shadow:inset 0 0 0 1.5px var(--er)}.day.mk.libur{color:var(--prx);box-shadow:inset 0 0 0 1.5px var(--er)}.day.mk.minggu{color:var(--prx)}
 .day .dv{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex}
 .day .dv .av{border-width:1px;margin-left:-5px}
 .day .dv .av:first-child{margin-left:0}
@@ -213,7 +213,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--mu);margin-bott
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script defer src="firebase.js"></script>
+<script defer src="firebase.js"></script><script defer src="libur.js"></script>
 </head>
 <body>
 <div id="root"><div class="boot">Memuat…</div></div>
@@ -286,9 +286,9 @@ const titipLabel=t=>(t.gender==='almh'?'Almarhumah ':'Almarhum ')+titipName(t);
 const joinNames=a=>a.length<2?(a[0]||''):a.length===2?a[0]+' dan '+a[1]:a.slice(0,-1).join(', ')+', dan '+a[a.length-1];
 const keyT=tid=>'t|'+tid;
 function exifOri(buf){try{const d=new DataView(buf);if(d.getUint16(0)!==0xFFD8)return 1;let o=2;while(o<d.byteLength-1){if(d.getUint16(o)!==0xFFE1){o+=2+d.getUint16(o+2);continue}if(d.getUint32(o+4)!==0x45786966)return 1;const t=o+10,little=d.getUint16(t)===0x4949,off=d.getUint32(t+4,little);const n=d.getUint16(t+off,little);for(let i=0;i<n;i++){const e=t+off+2+i*12;if(d.getUint16(e,little)===0x0112)return d.getUint16(e+8,little)}return 1}return 1}catch(e){return 1}}
-async function compress(file,max,q){let _ori=1;try{const _b=await file.slice(0,131072).arrayBuffer();_ori=exifOri(_b)}catch(e){}return new Promise((res,rej)=>{
+async function compress(file,max,q){let _ori=1;try{const _b=await file.slice(0,524288).arrayBuffer();_ori=exifOri(_b)}catch(e){}return new Promise((res,rej)=>{
  const u=URL.createObjectURL(file),im=new Image();
- im.onload=()=>{try{let curMax=max,curQ=q,src='';for(let i=0;i<5;i++){const s=Math.min(1,curMax/Math.max(im.width,im.height)),c=document.createElement('canvas'),sw=Math.max(1,Math.round(im.width*s)),sh=Math.max(1,Math.round(im.height*s)),rot=_ori===6||_ori===8;c.width=rot?sh:sw;c.height=rot?sw:sh;const x=c.getContext('2d');if(_ori===6){x.translate(c.width,0);x.rotate(Math.PI/2)}else if(_ori===8){x.translate(0,c.height);x.rotate(-Math.PI/2)}else if(_ori===3){x.translate(c.width,c.height);x.rotate(Math.PI)}x.drawImage(im,0,0,sw,sh);src=c.toDataURL('image/jpeg',curQ);if(src.length<950000||curMax<=400)break;curMax=Math.round(curMax*0.7);curQ=Math.max(0.5,curQ-0.1)}URL.revokeObjectURL(u);res(src)}catch(e){rej(e)}};
+ im.onload=()=>{try{let curMax=max,curQ=q,src='';for(let i=0;i<8;i++){const s=Math.min(1,curMax/Math.max(im.width,im.height)),c=document.createElement('canvas'),sw=Math.max(1,Math.round(im.width*s)),sh=Math.max(1,Math.round(im.height*s)),rot=_ori===6||_ori===8||_ori===5||_ori===7;c.width=rot?sh:sw;c.height=rot?sw:sh;const x=c.getContext('2d');if(_ori===6){x.translate(c.width,0);x.rotate(Math.PI/2)}else if(_ori===8){x.translate(0,c.height);x.rotate(-Math.PI/2)}else if(_ori===3){x.translate(c.width,c.height);x.rotate(Math.PI)}else if(_ori===2){x.translate(c.width,0);x.scale(-1,1)}else if(_ori===4){x.translate(0,c.height);x.scale(1,-1)}else if(_ori===5){x.translate(c.width,0);x.rotate(Math.PI/2);x.scale(-1,1)}else if(_ori===7){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(-1,1)}x.drawImage(im,0,0,sw,sh);src=c.toDataURL('image/jpeg',curQ);if(src.length<950000)break;curMax=Math.round(curMax*0.7);curQ=Math.max(0.45,curQ-0.1)}URL.revokeObjectURL(u);res(src)}catch(e){rej(e)}};
  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 /* ============ FIREBASE (opsional, aplikasi tetap jalan tanpa ini) ============ */
 const FB={
@@ -300,11 +300,12 @@ const FB={
  async run(fn){FB.pending++;try{if(await FB.ok()){await fn();FB.lastWrite=Date.now();return true}return false}catch(e){return false}finally{FB.pending--}},
  save(v){if(!v)return;return FB.run(async()=>{
   const g=FB.g(),foto=LS.get('profil_foto','');
+  try{let _k='';if(v.type==='ziarah'&&v.date)_k=keyZ(v);else if(v.type==='yasin-read'&&v.date)_k=keyY(v);else if(v.type==='titip-doa'&&v.tid)_k=keyT(v.tid);else if(v.type==='gallery-caption'&&v.slot)_k='c|'+v.slot;if(_k){await g.collection('deleted').doc(_k.replace(/[^a-zA-Z0-9_-]/g,'_')).delete().catch(()=>{});try{LS.set('hapus_sync',JSON.stringify(tombGet().filter(k=>k!==_k)))}catch(e){}}}catch(e){}
   if(v.type==='profile-name')await g.collection('members').doc(String(v.name).replace(/\//g,'-')).set(Object.assign({nama:v.name,updatedAt:FB.ts()},foto?{fotoBase64:foto}:{}),{merge:true});
   else if(v.type==='ziarah')await g.collection('ziarah').doc(zid(v.date,v.profileName)).set({nama:v.profileName||'',tanggal:v.date||'',catatan:v.note||'',fotoProfil:'',createdAt:FB.ts()},{merge:true});
   else if(v.type==='yasin-read')await g.collection('yasinReads').doc(yid(v)).set({nama:v.profileName||'',tanggal:v.date||'',levelDoa:v.doaLevel||'',fotoProfil:'',createdAt:FB.ts()},{merge:true});
   else if(v.type==='titip-doa'&&v.tid)await g.collection('titipDoa').doc(v.tid).set({gender:v.gender,name:v.name,parent:v.parent,ar:v.ar||'',createdBy:v.createdBy||'',updatedAt:FB.ts()});
-  else if(v.type==='gallery-caption')await g.collection('captions').doc(v.slot||'foto1').set({slot:v.slot||'',text:v.text||''},{merge:true})})},
+  else if(v.type==='gallery-caption'){if(!(v.text||'').trim())await g.collection('captions').doc(v.slot||'foto1').delete().catch(()=>{});else await g.collection('captions').doc(v.slot||'foto1').set({slot:v.slot||'',text:v.text||''},{merge:true})}})},
  del(v){if(!v)return;return FB.run(async()=>{
   const g=FB.g();
   if(v.type==='ziarah'){const c=g.collection('ziarah');await c.doc(zid(v.date,v.profileName)).delete();
@@ -312,7 +313,9 @@ const FB={
   else if(v.type==='yasin-read'){const c=g.collection('yasinReads');await c.doc(yid(v)).delete();
    const q=await c.where('nama','==',v.profileName||'').get(),ds=[];
    q.forEach(doc=>{const d=doc.data()||{};if(d.tanggal===v.date&&(d.levelDoa||'biasa')===(v.doaLevel||'biasa'))ds.push(doc.ref.delete())});await Promise.all(ds)}
-  else if(v.type==='titip-doa'&&v.tid)await g.collection('titipDoa').doc(v.tid).delete()})},
+  else if(v.type==='titip-doa'&&v.tid)await g.collection('titipDoa').doc(v.tid).delete()
+   else if(v.type==='gallery-caption'&&v.slot)await g.collection('captions').doc(v.slot).delete()
+   try{let _k='';if(v.type==='ziarah'&&v.date)_k=keyZ(v);else if(v.type==='yasin-read'&&v.date)_k=keyY(v);else if(v.type==='titip-doa'&&v.tid)_k=keyT(v.tid);else if(v.type==='gallery-caption'&&v.slot)_k='c|'+v.slot;if(_k)await g.collection('deleted').doc(_k.replace(/[^a-zA-Z0-9_-]/g,'_')).set({key:_k,deletedAt:FB.ts()})}catch(e){}})},
  async getUser(id){const d=await FB.g().collection('users').doc(id).get();return d.exists?d.data():null},
  async createUser(id,nama,pw){const hp=await sha256Hex(pw);
   const ref=FB.g().collection('users').doc(id);
@@ -323,7 +326,7 @@ const FB={
    if(!(await FB.ok()))return false;
    const g=FB.g(),mref=g.collection('meta').doc('reset'),m=await mref.get();
    if(!(m.exists&&(m.data().ver||0)>=RESET_VER)){
-    for(const c of ['members','ziarah','yasinReads','foto','titipDoa','captions']){
+    for(const c of ['members','ziarah','yasinReads','foto','titipDoa','captions','deleted','fotoTomb']){
      const s=await g.collection(c).get(),cm=[];let b=FB.db.batch(),n=0;
      s.forEach(doc=>{b.delete(doc.ref);n++;if(n===400){cm.push(b.commit());b=FB.db.batch();n=0}});
      if(n)cm.push(b.commit());await Promise.all(cm)}
@@ -331,49 +334,55 @@ const FB={
    LS.set('reset_remote','1');return true
   }catch(e){return false}},
  savePhoto(name,src){if(!name)return;return FB.run(async()=>{await FB.g().collection('members').doc(String(name).replace(/\//g,'-')).set({nama:name,fotoBase64:src,updatedAt:FB.ts()},{merge:true})})},
- saveFoto(it){return FB.run(async()=>{await FB.g().collection('foto').doc(it.id).set({fotoBase64:it.src,kind:it.kind||'galeri',nama:it.nama||'',tanggal:it.date||'',createdAt:FB.ts()})})},
- delFoto(id){return FB.run(async()=>{await FB.g().collection('foto').doc(id).delete()})},
+ saveFoto(it){return FB.run(async()=>{try{await FB.g().collection('fotoTomb').doc(it.id).delete().catch(()=>{});try{LS.set('hapus_sync',JSON.stringify(tombGet().filter(k=>k!=='foto|'+it.id)))}catch(e){}}catch(e){}await FB.g().collection('foto').doc(it.id).set({fotoBase64:it.src,kind:it.kind||'galeri',nama:it.nama||'',tanggal:it.date||'',createdAt:FB.ts()})})},
+ delFoto(id){return FB.run(async()=>{await FB.g().collection('foto').doc(id).delete();try{await FB.g().collection('fotoTomb').doc(id).set({id:id,deletedAt:FB.ts()})}catch(e){}})}, 
  async sync(){
   if(LS.get('reset_remote','')==='0')return false;
   if(!(await FB.ok()))return false;
   const st=Date.now(),g=FB.g();
-  const r=await Promise.all([g.collection('ziarah').get(),g.collection('members').get(),g.collection('yasinReads').get(),g.collection('titipDoa').get()]);
+  const r=await Promise.all([g.collection('ziarah').get(),g.collection('members').get(),g.collection('yasinReads').get(),g.collection('titipDoa').get(),g.collection('captions').get(),g.collection('deleted').orderBy('deletedAt','desc').limit(500).get()]);
   if(FB.pending>0||FB.lastWrite>=st)return false;
   const rz=new Map(),ry=new Map(),rt=new Map();
   r[0].forEach(doc=>{const d=doc.data()||{};if(!d.tanggal)return;const v={type:'ziarah',date:d.tanggal,note:d.catatan||'',profileName:d.nama||'',groupId:GID},k=keyZ(v);if(!rz.has(k))rz.set(k,{id:doc.id,v:v})});
   r[2].forEach(doc=>{const d=doc.data()||{};if(!d.tanggal)return;const v={type:'yasin-read',date:d.tanggal,profileName:d.nama||'',doaLevel:d.levelDoa||'',groupId:GID},k=keyY(v);if(!ry.has(k))ry.set(k,{id:doc.id,v:v})});
   r[3].forEach(doc=>{const d=doc.data()||{};if(!d.name)return;rt.set(keyT(doc.id),{id:doc.id,v:{type:'titip-doa',tid:doc.id,gender:d.gender==='almh'?'almh':'alm',name:d.name,parent:d.parent||'',ar:d.ar||'',createdBy:d.createdBy||'',groupId:GID}})});
-  const keep=[],seen=new Set();
+  const rc=new Map();try{r[4].forEach(doc=>{const d=doc.data()||{};const slot=d.slot||doc.id;rc.set('c|'+slot,{id:doc.id,v:{type:'gallery-caption',slot:slot,text:d.text||'',groupId:GID}})})}catch(e){}
+  const keep=[],seen=new Set();const _srvDel=new Set();try{r[5].forEach(doc=>{const d=doc.data()||{};if(d.key)_srvDel.add(d.key);try{const _t=d.deletedAt&&d.deletedAt.toDate?d.deletedAt.toDate().getTime():0;if(_t&&Date.now()-_t>30*24*3600*1000)doc.ref.delete().catch(()=>{})}catch(e){}})}catch(e){}tombGet().forEach(k=>_srvDel.add(k));
   for(const x of readRecs()){
    const v=x.value||{};
    if(typeof x.id==='string'&&x.id.indexOf('fb-')===0)continue;
    let map=null,k=null;
-   if(v.type==='ziarah'&&v.date){map=rz;k=keyZ(v)}else if(v.type==='yasin-read'&&v.date){map=ry;k=keyY(v)}else if(v.type==='titip-doa'&&v.tid){map=rt;k=keyT(v.tid)}
+   if(v.type==='ziarah'&&v.date){map=rz;k=keyZ(v)}else if(v.type==='yasin-read'&&v.date){map=ry;k=keyY(v)}else if(v.type==='titip-doa'&&v.tid){map=rt;k=keyT(v.tid)}else if(v.type==='gallery-caption'&&v.slot){map=rc;k='c|'+v.slot}
    if(map){
     const m=map.get(k);
     if(m){x.sy=1;seen.add(k);
      if(v.type==='ziarah'&&!v.note&&m.v.note)v.note=m.v.note;
-     if(v.type==='titip-doa'){v.gender=m.v.gender;v.name=m.v.name;v.parent=m.v.parent;v.ar=m.v.ar}}
+     if(v.type==='titip-doa'){v.gender=m.v.gender;v.name=m.v.name;v.parent=m.v.parent;v.ar=m.v.ar}if(v.type==='gallery-caption'&&m.v.text!==undefined)v.text=m.v.text}
     }
    keep.push(x)}
   const add=[];
-  rz.forEach((m,k)=>{if(!seen.has(k))add.push({id:'fb-z-'+m.id,value:m.v})});
-  ry.forEach((m,k)=>{if(!seen.has(k))add.push({id:'fb-y-'+m.id,value:m.v})});
-  rt.forEach((m,k)=>{if(!seen.has(k))add.push({id:'fb-t-'+m.id,value:m.v})});
-  LS.set(KEY,JSON.stringify(keep.concat(add)));
+  rz.forEach((m,k)=>{if(!seen.has(k)&&!_srvDel.has(k))add.push({id:'fb-z-'+m.id,value:m.v})});
+  ry.forEach((m,k)=>{if(!seen.has(k)&&!_srvDel.has(k))add.push({id:'fb-y-'+m.id,value:m.v})});
+  rt.forEach((m,k)=>{if(!seen.has(k)&&!_srvDel.has(k))add.push({id:'fb-t-'+m.id,value:m.v})});
+  rc.forEach((m,k)=>{if(!seen.has(k)&&!_srvDel.has(k))add.push({id:'fb-c-'+m.id,value:m.v})});
+  try{for(const _k of _srvDel){const _m=rz.get(_k)||ry.get(_k)||rt.get(_k)||rc.get(_k);if(_m)FB.del(_m.v).catch(()=>{})}}catch(e){}
+  const keep2=keep.filter(x=>{const v=x.value||{};let _k=null;if(v.type==='ziarah'&&v.date)_k=keyZ(v);else if(v.type==='yasin-read'&&v.date)_k=keyY(v);else if(v.type==='titip-doa'&&v.tid)_k=keyT(v.tid);else if(v.type==='gallery-caption'&&v.slot)_k='c|'+v.slot;return !_k||!_srvDel.has(_k)});LS.set(KEY,JSON.stringify(keep2.concat(add)));try{LS.set('hapus_sync',JSON.stringify(tombGet().filter(k=>!_srvDel.has(k))))}catch(e){}try{LS.set('hapus_sync',JSON.stringify(tombGet().filter(k=>!_srvDel.has(k))))}catch(e){}
+  try{const _a=LS.json('akun',null);if(_a&&_a.id){const _u=await FB.getUser(_a.id);if(_u&&_u.progress){const _all=JSON.parse(LS.get(KEY,'[]')||'[]');let _pi=_all.findIndex(x=>x.value&&x.value.type==='yasin-progress');const _lp=_pi>=0?_all[_pi].value:null;const _lu=_lp?new Date(_lp.updatedAt||0).getTime():0;const _ru=new Date(_u.updatedAt||0).getTime();const _pu=_u.progress.updatedAt?new Date(_u.progress.updatedAt).getTime():_ru;if(!_lp||_pu>_lu){const _nv=Object.assign({type:'yasin-progress'},_u.progress,{updatedAt:new Date().toISOString()});if(_pi>=0)_all[_pi].value=_nv;else _all.push({id:'prog-'+_a.id,value:_nv});LS.set(KEY,JSON.stringify(_all))}}}}catch(e){}
+  try{for(const x of keep){const v=x&&x.value;if(!v)continue;let k2=null;if(v.type==='ziarah'&&v.date)k2=keyZ(v);else if(v.type==='yasin-read'&&v.date)k2=keyY(v);else if(v.type==='titip-doa'&&v.tid)k2=keyT(v.tid);else if(v.type==='gallery-caption'&&v.slot)k2='c|'+v.slot;if(!k2||seen.has(k2)||_srvDel.has(k2))continue;if(typeof x.id==='string'&&x.id.indexOf('fb-')===0)continue;try{await FB.save(v)}catch(e){}}}catch(e){}
   const mem={};r[1].forEach(doc=>{const d=doc.data()||{};const n=d.nama||doc.id;mem[n]={nama:n,fotoBase64:d.fotoBase64||''}});
   LS.set('members_firebase',JSON.stringify(mem));
   const me=LS.get('profil_nama','');
-  if(me&&mem[me]&&mem[me].fotoBase64&&mem[me].fotoBase64!==LS.get('profil_foto',''))LS.set('profil_foto',mem[me].fotoBase64);
+  let _meKey=me&&mem[me]?me:(me?Object.keys(mem).find(k=>norm(k)===norm(me)):null);
+  if(_meKey&&mem[_meKey]&&mem[_meKey].fotoBase64&&mem[_meKey].fotoBase64!==LS.get('profil_foto',''))LS.set('profil_foto',mem[_meKey].fotoBase64);
   return true},
  async syncFotos(){
   try{await fotoReady}catch(e){}
   if(LS.get('reset_remote','')==='0')return false;
   if(!(await FB.ok()))return false;
-  const s=await FB.g().collection('foto').orderBy('createdAt','desc').limit(200).get();
-  const rem=[];s.forEach(doc=>{const d=doc.data()||{};if(d.fotoBase64)rem.push({id:doc.id,src:d.fotoBase64,kind:d.kind||'galeri',nama:d.nama||'',date:d.tanggal||''})});
+  const s=await FB.g().collection('foto').orderBy('createdAt','desc').limit(200).get();const _ft=new Set();try{const _ts=await FB.g().collection('fotoTomb').orderBy('deletedAt','desc').limit(500).get();_ts.forEach(doc=>{_ft.add(doc.id);try{const d=doc.data()||{};const _t=d.deletedAt&&d.deletedAt.toDate?d.deletedAt.toDate().getTime():0;if(_t&&Date.now()-_t>30*24*3600*1000)doc.ref.delete().catch(()=>{})}catch(e){}})}catch(e){}tombGet().forEach(k=>{if(k.indexOf('foto|')===0)_ft.add(k.slice(5))});
+  const rem=[];s.forEach(doc=>{const d=doc.data()||{};if(d.fotoBase64&&!_ft.has(doc.id))rem.push({id:doc.id,src:d.fotoBase64,kind:d.kind||'galeri',nama:d.nama||'',date:d.tanggal||''});else if(_ft.has(doc.id)){try{FB.g().collection('foto').doc(doc.id).delete().catch(()=>{})}catch(e){}}});
   const ids=new Set(rem.map(x=>x.id));
-  const mine=loadFotos().filter(x=>!ids.has(x.id)&&String(x.id).indexOf('loc')===0);
+  const mine=loadFotos().filter(x=>!ids.has(x.id)&&String(x.id).indexOf('loc')===0&&!_ft.has(x.id));
   for(const _m of mine){try{await FB.saveFoto(_m)}catch(e){}}storeFotos(mine.concat(rem));return true}
 };
 FB.init();
@@ -404,6 +413,8 @@ async function remoteCall(action,args){
   remote=true;return j.data;
  }catch(e){throw e}finally{clearTimeout(tm)}}
 function readRecs(){const a=LS.json(KEY,[]);return Array.isArray(a)?a:[]}
+function tombGet(){try{const a=LS.json('hapus_sync',[]);return Array.isArray(a)?a:[]}catch(e){return[]}}
+function tombAdd(k){try{const a=tombGet();if(a.indexOf(k)<0){a.push(k);LS.set('hapus_sync',JSON.stringify(a.slice(-200)))}}catch(e){}}
 function readAll(){
  let a=readRecs();
  if(LS.get('group_masuk','')===GID&&!a.some(x=>x.value&&x.value.type==='group-access'))
@@ -425,7 +436,7 @@ async function He(action,args){
   writeRecs(a);FB.save(args.value);return{}}
  if(action==='records.delete'){
   const old=a.find(x=>x.id===args.id);
-  writeRecs(a.filter(x=>x.id!==args.id));if(old)FB.del(old.value);return{}}
+  if(old&&old.value){try{let _k=null;if(old.value.type==='ziarah'&&old.value.date)_k=keyZ(old.value);else if(old.value.type==='yasin-read'&&old.value.date)_k=keyY(old.value);else if(old.value.type==='titip-doa'&&old.value.tid)_k=keyT(old.value.tid);else if(old.value.type==='gallery-caption'&&old.value.slot)_k='c|'+old.value.slot;if(_k)tombAdd(_k)}catch(e){}}writeRecs(a.filter(x=>x.id!==args.id));if(old)FB.del(old.value);return{}}
  if(action==='records.get')return a.find(x=>x.id===args.id)||{};
  return{}}
 function derive(arr){
@@ -539,7 +550,7 @@ function TitipBlock(){
  if(!X.titip.length)return null;
  return $('section','card doa',
   $('p','k','TITIP DOA KELUARGA'),
-  $('ul','',{style:{marginTop:8}},...X.titip.map(t=>$('li','li',{key:t.id},
+  $('ul','',{style:{marginTop:8}},...X.titip.map(t=>$('li','li',{key:t.tid||t.id},
     h('button',{className:'cb'+(X.cek[t.tid]?' on':''),role:'checkbox','aria-checked':!!X.cek[t.tid],'aria-label':'Sudah didoakan: '+titipLabel(t),onClick:()=>X.toggleCek(t.tid)},I({n:'check',s:16})),
     $('div','fx',$('div','nm',titipLabel(t)),t.ar&&h('div',{className:'ar',style:{fontSize:Math.round(X.font*.7),lineHeight:1.7}},t.ar))))),
   h('p',{className:'ar',style:{fontSize:Math.round(X.font*.84)}},'اللَّهُمَّ اغْفِرْ لَهُمْ وَارْحَمْهُمْ وَعَافِهِمْ وَاعْفُ عَنْهُمْ'),
@@ -595,9 +606,13 @@ function Step3(){
 function Reader(){
  const X=useX(),st=X.step;
  const STEPS=[[1,'Doa Sebelum'],[2,'Yasin'],[3,'Doa Setelah']];
+ const jumped=useRef(false);
  useEffect(()=>{
-  if(st===2&&!X.chooser){const n=X.Rref.current.lastVerse;if(n>1){const t=setTimeout(()=>{const el=document.getElementById('v'+n);el&&el.scrollIntoView({block:'center'})},90);return()=>clearTimeout(t)}}
- },[st,X.chooser]);
+  if(st!==2||X.chooser){jumped.current=false;return}
+  if(jumped.current||X.page!=='yasin')return;
+  const n=X.Rref.current.lastVerse;
+  if(n>1){jumped.current=true;const t=setTimeout(()=>{if(X.page==='yasin'){const el=document.getElementById('v'+n);el&&el.scrollIntoView({block:'center'})}},90);return()=>clearTimeout(t)}
+ },[st,X.chooser,X.mode,X.page]);
  return $('div','pg rd',
   h(Top,{title:'Baca Yasin',back:true,right:X.wakeOK&&h('button',{className:'ib'+(X.wake?' on':''),onClick:X.toggleWake,'aria-label':'Layar tetap menyala','aria-pressed':X.wake},I({n:'eye'}))}),
   $('p','sub','Untuk '+NAMA),
@@ -608,7 +623,7 @@ function Reader(){
       $('span','row',h('b',{className:'fx'},p.title),on&&$('span','pill',I({n:'check',s:12}),'Dipilih')),$('span','mu',{style:{display:'block',fontSize:13,marginTop:2}},p.desc+' - '+p.time))}),
     $('p','mu tc mt',h('small',null,'Doa Biasa dipilih default. Tap salah satu kartu untuk mulai.')))
   :$('div','',
-    $('div','steps',{role:'tablist','aria-label':'Langkah baca Yasin'},...STEPS.map(s=>h('button',{key:s[0],className:st===s[0]?'on':st>s[0]?'dn':'',onClick:()=>X.setStep(s[0])},$('b','',st>s[0]?I({n:'check',s:13}):s[0]),$('span','','Langkah '+s[0]+' · '+s[1])))),
+    $('div','steps',{role:'tablist','aria-label':'Langkah baca Yasin'},...STEPS.map(s=>h('button',{key:s[0],className:st===s[0]?'on':st>s[0]?'dn':'',onClick:()=>{X.setStep(s[0]);window.scrollTo(0,0)}},$('b','',st>s[0]?I({n:'check',s:13}):s[0]),$('span','','Langkah '+s[0]+' · '+s[1])))),
     h(ModeBar),
     st===1&&h(Step1),st===2&&h(Step2),st===3&&h(Step3),
     null),
@@ -616,7 +631,7 @@ function Reader(){
    st>1&&h('button',{className:'btn ol',onClick:()=>{X.setStep(st-1);window.scrollTo(0,0)}},I({n:'left',s:18}),'Kembali'),
    st<3&&h('button',{className:'btn',style:{flex:1.4},onClick:()=>{X.setStep(st+1);window.scrollTo(0,0)}},'Lanjut',I({n:'right',s:18})),
    st===3&&h('button',{className:'btn',style:{flex:1.4},onClick:()=>X.go('home',true)},'Selesai')),
-  !X.chooser&&st===2&&X.Rref.current.lastVerse>1&&h('button',{className:'fab',onClick:()=>{const el=document.getElementById('v'+X.Rref.current.lastVerse);el&&el.scrollIntoView({block:'center'})}},I({n:'book',s:15}),'Ayat '+X.R.lastVerse))}
+  !X.chooser&&st===2&&X.R.lastVerse>1&&h('button',{className:'fab',onClick:()=>{const el=document.getElementById('v'+X.R.lastVerse);el&&el.scrollIntoView({block:'center'})}},I({n:'book',s:15}),'Ayat '+X.R.lastVerse))}
 /* ----- Beranda ----- */
 function Home(){
  const X=useX(),D=X.D,G=X.G;
@@ -626,14 +641,14 @@ function Home(){
  const hy=useMemo(()=>D.reads.slice().sort((a,b)=>b.date.localeCompare(a.date)),[D.reads]);
  const own=n=>!!G.trim()&&norm(n)===norm(G);
  const riwayat=useMemo(()=>{
-  const z=D.ziarah.map(s=>({id:s.id,date:s.date,name:s.profileName||'—',label:'Ziarah'}));
-  const y=D.reads.map(s=>({id:s.id,date:s.date,name:s.profileName||'—',label:'Baca Yasin'+(s.doaLevel?' · Doa '+(MODE_LABEL[s.doaLevel]||s.doaLevel):'')}));
-  return z.concat(y).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10)},[D.ziarah,D.reads]);
+  const z=D.ziarah.map((s,i)=>({id:s.id,date:s.date,name:s.profileName||'—',label:'Ziarah',ord:i}));
+  const y=D.reads.map((s,i)=>({id:s.id,date:s.date,name:s.profileName||'—',label:'Baca Yasin'+(s.doaLevel?' · Doa '+(MODE_LABEL[s.doaLevel]||s.doaLevel):''),ord:i}));
+  return z.concat(y).sort((a,b)=>b.date.localeCompare(a.date)||b.ord-a.ord||String(b.id).localeCompare(String(a.id))).slice(0,10)},[D.ziarah,D.reads]);
  const lastDate=D.ziarah.reduce((m,z)=>z.date>m?z.date:m,'');
  const since=lastDate?Math.max(0,Math.round((new Date(todayKey()+'T00:00:00')-new Date(lastDate+'T00:00:00'))/864e5)):null;
  const now=new Date(),wd=now.getDay(),hr=now.getHours();
  const malam=(wd===4&&hr>=17)||(wd===5&&hr<18);
- const toThu=(4-wd+7)%7||7;
+ const toThu=wd===4?(hr>=17?7:0):(4-wd+7)%7;
  const R=X.R,started=R.lastVerse>1||R.completed;
  const pct=Math.round(Math.min(R.lastVerse,83)/83*100);
  if(!D.group)return h(Gate);
@@ -695,9 +710,10 @@ function Ziarah(){
  const hist=useMemo(()=>D.ziarah.slice().sort((a,b)=>b.date.localeCompare(a.date)),[D.ziarah]);
  const days=new Date(yr,mo+1,0).getDate(),first=new Date(yr,mo,1).getDay();
  const cells=[...Array(first).fill(null),...Array.from({length:days},(_,i)=>i+1)];
- const pick=d=>{setSel(d);const m=mine(d);setNote(m?m.note:'');setPmsg('')};
- const nav=n=>{const s=new Date(yr,mo+n,1);setYr(s.getFullYear());setMo(s.getMonth())};
+ const pick=d=>{setSel(d);const m=mine(d);setNote(m?m.note:'');setPmsg('');setTimeout(()=>setPmsg(''),0)};
+ const nav=n=>{const s=new Date(yr,mo+n,1);setYr(s.getFullYear());setMo(s.getMonth());setPmsg('')};
  const m=mine(sel),others=byDate[sel]||[];
+ useEffect(()=>{if(m)setNote(m.note||'')},[m&&m.id,m&&m.note]);
  const photosFor=z=>X.fotos.filter(f=>f.kind==='ziarah'&&f.date===z.date&&norm(f.nama)===norm(z.profileName));
  const onPhoto=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   if(!m){setPmsg('Tandai tanggal dulu sebelum menambah foto.');return}
@@ -711,10 +727,10 @@ function Ziarah(){
    $('div','cal',{style:{marginTop:14}},...HARI.map(d=>$('span','dow',{key:d},d))),
    $('div','cal',...cells.map((d,i)=>{
     if(d===null)return h('span',{key:'e'+i});
-    const k=dkey(yr,mo,d),L=byDate[k]||[],mk=L.length>0;
-    return h('button',{key:k,disabled:X.busy,className:'day'+(mk?' mk':'')+(k===sel?' sel':'')+(k===todayKey()?' td':''),onClick:()=>pick(k),onDoubleClick:()=>X.toggleZiarah(k,pick),'aria-label':d+' '+BULAN[mo]+' '+yr+(mk?', sudah ziarah: '+L.map(x=>x.profileName||'—').join(', '):'')},d,
+    const k=dkey(yr,mo,d),L=byDate[k]||[],mk=L.length>0,liburNm=(window.TANGGAL_MERAH&&window.TANGGAL_MERAH[k])||'',isLibur=!!liburNm,isMinggu=new Date(yr,mo,d).getDay()===0;
+    return h('button',{key:k,disabled:X.busy,className:'day'+(mk?' mk':'')+(k===sel?' sel':'')+(k===todayKey()?' td':'')+(isMinggu?' minggu':'')+(isLibur?' libur':''),onClick:()=>pick(k),onDoubleClick:()=>{},'aria-label':d+' '+BULAN[mo]+' '+yr+(liburNm?' · '+liburNm:isMinggu?' · Hari Minggu':'')+(mk?', sudah ziarah: '+L.map(x=>x.profileName||'—').join(', '):'')},d,
      mk&&$('span','dv',{'aria-hidden':true},...L.slice(0,3).map((x,j)=>h(Avatar,{key:j,name:x.profileName||'—',size:14}))))})),
-   $('div','blk g',{style:{marginTop:14}},$('p','k','TANGGAL DIPILIH'),h('p',{style:{fontWeight:800,fontSize:16,marginTop:2}},fmt(sel)),
+   $('div','blk g',{style:{marginTop:14}},$('p','k','TANGGAL DIPILIH'),h('p',{style:{fontWeight:800,fontSize:16,marginTop:2}},fmt(sel)),((window.TANGGAL_MERAH&&window.TANGGAL_MERAH[sel])?$('p',{style:{color:'var(--er)',fontWeight:700,fontSize:13,marginTop:2}},window.TANGGAL_MERAH[sel]):(new Date(sel+'T00:00:00').getDay()===0?$('p',{style:{color:'var(--er)',fontWeight:700,fontSize:13,marginTop:2}},'Hari Minggu'):null)),
     h('button',{className:'btn mt'+(m?' ol':''),disabled:X.busy,onClick:()=>X.toggleZiarah(sel,pick)},m?'Batalkan Tanda Ziarah':'Tandai Sudah Ziarah')),
    others.length>0&&$('div','blk',$('p','k','YANG SUDAH ZIARAH TANGGAL INI'),$('ul','',...others.map(p=>$('li','li',{key:p.id},h(Avatar,{name:p.profileName||'—',size:30}),$('span','nm',p.profileName||'—'))))),
    m&&$('div','mt',
@@ -765,11 +781,11 @@ function TitipDoa(){
   $('p','mu',{style:{fontSize:13,marginTop:4}},'Titipkan nama almarhum/almarhumah. Daftar ini terlihat oleh semua anggota keluarga dan namanya ikut disebut di doa. Kotak centang hanya milikmu sendiri.'),
   X.titip.length===0?$('p','blk',{style:{fontSize:13}},'Belum ada titip doa.'):$('ul','',{style:{marginTop:6}},...X.titip.map(t=>{
    const own=!!G.trim()&&norm(t.createdBy)===norm(G);
-   return $('li','li',{key:t.id},
+   return $('li','li',{key:t.tid||t.id},
     h('button',{className:'cb'+(X.cek[t.tid]?' on':''),role:'checkbox','aria-checked':!!X.cek[t.tid],'aria-label':'Sudah didoakan: '+titipLabel(t),onClick:()=>X.toggleCek(t.tid)},I({n:'check',s:16})),
     $('div','fx',{style:{minWidth:0}},$('div','nm',titipLabel(t)),t.ar&&h('div',{className:'ar',style:{fontSize:20,lineHeight:1.6}},t.ar),$('div','mt2','Dititipkan oleh '+(t.createdBy||'—'))),
-    own&&h('button',{className:'ib',style:{width:36,height:36},onClick:()=>edit(t),'aria-label':'Ubah'},I({n:'edit',s:16})),
-    own&&h(DelBtn,{onConfirm:()=>X.deleteRecord(t.id,'Titip doa dihapus.')}))})),
+    own&&h('button',{className:'ib',style:{width:36,height:36},onClick:()=>edit(Object.assign({},t,{id:t.tid||t.id})),'aria-label':'Ubah'},I({n:'edit',s:16})),
+    own&&h(DelBtn,{onConfirm:()=>X.deleteRecord(t.tid||t.id,'Titip doa dihapus.')}))})),
   anyCek&&h('button',{className:'btn gh sm mt',onClick:X.clearCek},'Hapus semua centang'),
   $('div','blk',{id:'td-form',style:{marginTop:14}},
    $('h3','',eid?'Ubah Titip Doa':'Tambah Titip Doa'),
@@ -817,7 +833,7 @@ function Akun(){
   $('p','k','MASUK'),
   $('p','mu',{style:{fontSize:13,marginTop:4}},'Masuk dengan nama dan password. Nama yang sama selalu membuka data yang sama di HP mana pun. Kalau nama belum terdaftar, kamu bisa membuat akun baru.'),
   $('div','mt',h('label',{className:'l',htmlFor:'ln'},'Nama'),h('input',{id:'ln',type:'text',value:nm,autoComplete:'username',onChange:e=>{setNm(e.target.value);setAsk(false);setMsg('')}})),
-  $('div','mt',h('label',{className:'l',htmlFor:'lp'},'Password'),h('input',{id:'lp',type:'text',value:pw,autoComplete:'off',onChange:e=>{setPw(e.target.value);setAsk(false);setMsg('')},onKeyDown:e=>{if(e.key==='Enter')submit()}})),
+  $('div','mt',h('label',{className:'l',htmlFor:'lp'},'Password'),h('input',{id:'lp',type:'password',value:pw,autoComplete:'off',onChange:e=>{setPw(e.target.value);setAsk(false);setMsg('')},onKeyDown:e=>{if(e.key==='Enter')submit()}})),
   msg&&h('p',{className:ask?'msg':'err',role:'status',style:ask?{color:'var(--gd)'}:null},msg),
   h('button',{className:'btn mt',disabled:X.busy,onClick:submit},ask?'Buat Akun Baru':'Masuk / Daftar'),
   $('p','mu tc',{style:{fontSize:12,marginTop:10}},'Pakai password sederhana yang mudah diingat, jangan password penting milikmu.'))}
@@ -850,7 +866,7 @@ function Tasbih(){
     h('button',{onClick:tap,'aria-label':'Tambah hitungan'},h('b',null,inR),$('small','',{style:{opacity:.8,fontWeight:700}},'/ '+t))),
    $('p','mu mt',h('b',null,rounds+' putaran'),' · total '+c),
    $('div','seg',{style:{justifyContent:'center'}},...[33,99,100].map(n=>h('button',{key:n,className:S.t===n?'on':'',onClick:()=>set(p=>({...p,t:n}))},'Target '+n))),
-   h('button',{className:'btn gh mt',onClick:()=>set(p=>({...p,c:{...p.c,[z.k]:0}}))},I({n:'reset',s:17}),'Reset '+z.lat.split(' ')[0])),
+   h('button',{className:'btn gh mt',onClick:()=>set(p=>({...p,c:{...p.c,[z.k]:0},total:Math.max(0,p.total-(p.c[z.k]||0))}))},I({n:'reset',s:17}),'Reset '+z.lat.split(' ')[0])),
   $('p','tc mu',{style:{fontSize:12,marginTop:14}},'Total semua dzikir: '+S.total+' kali'),
    h('button',{className:'btn gh mt',onClick:()=>setCf(true)},I({n:'reset',s:17}),'Reset Total Semua Dzikir'),
    cf&&$('div','lb',{role:'dialog','aria-modal':true,onClick:()=>setCf(false)},
@@ -897,8 +913,9 @@ function App(){
  const setLatf=k=>{setLatfS(k);LS.set('font_family',k);document.documentElement.setAttribute('data-latf',k)};
  const toggleCek=tid=>setCek(p=>{const n=Object.assign({},p);if(n[tid])delete n[tid];else n[tid]=1;LS.set('titip_cek',JSON.stringify(n));pushUser({cek:n});return n});
  const clearCek=()=>{setCek({});LS.set('titip_cek','{}');pushUser({cek:{}})};
- const toast=useCallback(m=>{setToastMsg(m);clearTimeout(toast.t);toast.t=setTimeout(()=>setToastMsg(''),2600)},[]);
- const photoOf=useCallback(n=>{if(!n)return '';if(n===G&&myFoto)return myFoto;const m=members[n];return m&&m.fotoBase64||''},[G,myFoto,members]);
+ const toastTimer=useRef(0);
+ const toast=useCallback(m=>{setToastMsg(m);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToastMsg(''),2600)},[]);
+ const photoOf=useCallback(n=>{if(!n)return '';if(norm(n)===norm(G)&&myFoto)return myFoto;let m=members[n];if(!m){const _k=Object.keys(members).find(k=>norm(k)===norm(n));if(_k)m=members[_k]}return m&&m.fotoBase64||''},[G,myFoto,members]);
  const refresh=useCallback(async()=>{
   try{const r=await He('records.list',{collection:KEY});setD(derive((r&&r.records)||[]))}catch(e){setD(derive(readAll()))}
  },[]);
@@ -921,22 +938,21 @@ function App(){
  const go=useCallback((p,replace)=>{
   flush();
   if(p===page){window.scrollTo(0,0);return}
-  // home diperlakukan sama seperti halaman lain, tanpa history.back
   setPage(p);
-  try{if(p==='home'){history.replaceState({p:'home'},'','#home')}else if(page==='home'){history.pushState({p:p},'','#'+p)}else{history.replaceState({p:p},'','#'+p)}}catch(e){}
-  window.scrollTo(0,0)},[flush,page]);
+  try{if(p==='home'){if(window.history.length>1){history.back()}else{history.replaceState({p:'home'},'','#home')}}else if(page==='home'){history.pushState({p:p},'','#'+p)}else{history.replaceState({p:p},'','#'+p)}}catch(e){}
+  try{window.scrollTo(0,0)}catch(e){}},[flush,page]);
  const back=useCallback(()=>{
   const ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')){ae.blur();return}
   if(lbRef.current){setLb(null);return}
   // di Yasin, back langsung ke beranda, bukan mundur step
   // pilih doa juga ikut ke beranda
-  if(pageRef.current!=='home'){setPage('home');window.scrollTo(0,0);try{history.replaceState({p:'home'},'','#home')}catch(e){}return}
+  if(pageRef.current!=='home'){setPage('home');window.scrollTo(0,0);try{if(window.history.length>1){history.back()}else{history.replaceState({p:'home'},'','#home')}}catch(e){}return}
  },[]);
  const openReader=useCallback(resume=>{
   if(resume){setChooser(false);setStep(2)}else{setChooser(true);setStep(1)}
   setReadMsg('');go('yasin',page!=='home')},[go,page]);
- const chooseMode=k=>{setMode(k);LS.set('mode_doa',k);setChooser(false);setStep(1);setReadMsg('');window.scrollTo(0,0)};
+ const chooseMode=k=>{setMode(k);LS.set('mode_doa',k);setChooser(false);setStep(1);setReadMsg('');try{window.scrollTo(0,0)}catch(e){}};
  useEffect(()=>{
   try{history.replaceState({p:'home'},'','#home')}catch(e){}
   const pop=e=>{flush();
@@ -946,7 +962,7 @@ function App(){
    // di Yasin, back langsung ke beranda, bukan mundur step
    // pilih doa juga ikut ke beranda
    if(pageRef.current!=='home'){setPage('home');window.scrollTo(0,0);if(!(e.state&&e.state.p)){try{history.pushState({p:'home'},'','#home')}catch(e2){}}return}};
-  window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop)},[flush]);
+  window.addEventListener('popstate',pop);return()=>{window.removeEventListener('popstate',pop);clearTimeout(toastTimer.current)}},[flush]);
  const setThemeTo=t=>{setTheme(t);document.documentElement.setAttribute('data-theme',t);LS.set('tema',t)};
  const toggleTheme=()=>setThemeTo(theme==='dark'?'light':'dark');
  useEffect(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',theme==='dark'?'#0A101C':'#F2F5FA')},[theme]);
@@ -959,7 +975,7 @@ function App(){
   return()=>{on=false}},[]);
  useEffect(()=>{
   if(!D.group)return;
-  const onSync=()=>{setMembers(LS.json('members_firebase',{}));setMyFoto(LS.get('profil_foto',''));refresh()};
+  const onSync=()=>{setMembers(LS.json('members_firebase',{}));setMyFoto(LS.get('profil_foto',''));try{const _d=derive(readAll());if(_d.progress&&!dirty.current&&!touched.current){const _np=progToR(_d.progress);if(JSON.stringify(_np)!==JSON.stringify(Rref.current)){Rref.current=_np;setR(_np);setLoadedMsg('Progress terbaru dari keluarga dimuat.')}}}catch(e){}refresh()};
   window.addEventListener('yasin-sync',onSync);
   syncNow();
   const iv=setInterval(()=>{if(document.visibilityState==='visible')syncNow()},30000);
@@ -975,8 +991,8 @@ function App(){
   fotoReady.then(()=>{if(on)setFotos(loadFotos())}).catch(()=>{if(on)setFotos(loadFotos())});
   FB.syncFotos().then(ok=>{if(ok&&on)setFotos(loadFotos())}).catch(()=>{});
   return()=>{on=false;window.removeEventListener('yasin-foto-gagal',onFail)}},[page,toast]);
- const addFoto=async it=>{const l=[it].concat(loadFotos().filter(x=>x.id!==it.id));storeFotos(l);setFotos(loadFotos());let ok=false;try{ok=await FB.saveFoto(it)}catch(e){ok=false}if(!ok)toast('Foto tersimpan di HP ini, tapi GAGAL diunggah ke Firebase. Keluarga lain belum bisa melihatnya. Coba Segarkan Data saat online.');return !!ok};
- const delFoto=async id=>{const old=loadFotos();storeFotos(old.filter(x=>x.id!==id));setFotos(loadFotos());setLb(null);try{const ok=await FB.delFoto(id);toast(ok?'Foto dihapus':'Foto dihapus di HP ini, tapi GAGAL dihapus di Firebase. Coba Segarkan Data.')}catch(e){toast('Gagal hapus foto di Firebase. Coba lagi.')}};
+ const addFoto=async it=>{try{await fotoReady}catch(e){}try{const _tb=tombGet().filter(k=>k!=='foto|'+it.id);LS.set('hapus_sync',JSON.stringify(_tb))}catch(e){}const l=[it].concat(loadFotos().filter(x=>x.id!==it.id));storeFotos(l);setFotos(loadFotos());let ok=false;try{ok=await FB.saveFoto(it)}catch(e){ok=false}if(!ok)toast('Foto tersimpan di HP ini, tapi GAGAL diunggah ke Firebase. Keluarga lain belum bisa melihatnya. Coba Segarkan Data saat online.');return !!ok};
+ const delFoto=async id=>{try{await fotoReady}catch(e){}try{tombAdd('foto|'+id)}catch(e){}const old=loadFotos();storeFotos(old.filter(x=>x.id!==id));setFotos(loadFotos());setLb(null);try{const ok=await FB.delFoto(id);toast(ok?'Foto dihapus':'Foto dihapus di HP ini, tapi GAGAL dihapus di Firebase. Coba Segarkan Data.')}catch(e){toast('Gagal hapus foto di Firebase. Coba lagi.')}};
  useEffect(()=>{
   if(!wakeOK||!wake||page!=='yasin')return;
   let lock=null,dead=false;
@@ -1003,16 +1019,17 @@ function App(){
   }catch(e){toast(e&&e.message?e.message:'Belum tersimpan.')}
   await refresh();setBusy(false)};
  const saveNote=async(mine,date,note)=>{
-  if(!mine){toast('Tandai tanggal dulu sebelum menambah catatan.');return}
+  if(!mine||!mine.id){toast('Tandai tanggal dulu sebelum menambah catatan.');return}
   setBusy(true);
-  try{await He('records.replace',{collection:KEY,id:mine.id,value:{type:'ziarah',date:date,note:note,profileName:mine.profileName||G.trim(),groupId:GID}});toast('Catatan tersimpan.')}
+  try{await He('records.replace',{collection:KEY,id:mine.id,value:{type:'ziarah',date:date||mine.date,note:note,profileName:mine.profileName||G.trim(),groupId:GID}});toast('Catatan tersimpan.')}
   catch(e){toast('Catatan belum tersimpan.')}
-  await refresh();setBusy(false)};
+  try{await refresh()}catch(e){}
+  setBusy(false)};
  const saveCaption=async(slot,text)=>{
   setBusy(true);
-  try{const id=D.capIds[slot],v={type:'gallery-caption',slot:slot,text:text,groupId:GID};
+  try{if(!(text||'').trim()){const _id=D.capIds[slot];if(_id)await He('records.delete',{collection:KEY,id:_id});toast('Caption dihapus.')}else{const id=D.capIds[slot],v={type:'gallery-caption',slot:slot,text:text,groupId:GID};
    if(id)await He('records.replace',{collection:KEY,id:id,value:v});else await He('records.create',{collection:KEY,value:v,idempotency_key:'gallery-'+slot});
-   toast('Caption tersimpan.')}catch(e){toast('Caption belum tersimpan.')}
+   toast('Caption tersimpan.')}}catch(e){toast('Caption belum tersimpan.')}
   await refresh();setBusy(false)};
  const login=async(nameRaw,pw,confirmNew)=>{
   const name=(nameRaw||'').trim();
@@ -1024,9 +1041,11 @@ function App(){
    if(FB.db){
     const ok=await Promise.race([FB.ok(),new Promise(r=>setTimeout(()=>r(false),9000))]);
     if(ok){
-     const u=await FB.getUser(id);
+     let u=null;try{u=await FB.getUser(id)}catch(e){u=null}
+     if(!u){const c0=cache[id];if(c0&&(c0.pw===await sha256Hex(pw)||c0.pw===pw||c0.pw==='plain:'+pw)){a={name:c0.name,id:id,pw:await sha256Hex(pw)};data=null}else{if(!confirmNew)return{ask:'Nama '+name+' belum terdaftar. Tekan tombol sekali lagi untuk membuat akun baru.'};if(pw.length<4)return{err:'Password minimal 4 karakter.'};try{await FB.createUser(id,name,pw)}catch(e){return{err:e&&e.message==='exists'?'Nama itu baru saja dipakai. Coba masuk lagi.':'Gagal membuat akun. Coba lagi.'}}a={name:name,id:id,pw:await sha256Hex(pw)};data=null}}
      if(u){const _hp=await sha256Hex(pw),_st=String(u.password||'');if(_st!==_hp&&_st!==pw&&_st!=='plain:'+pw)return{err:'Password salah.'};a={name:u.nama||name,id:id,pw:_hp};data=u;if(_st!==_hp)FB.run(async()=>{await FB.g().collection('users').doc(id).set({password:_hp,updatedAt:FB.ts()},{merge:true})}).catch(()=>{})}
      else{
+      if(a&&a.name)return{ok:true};
       if(!confirmNew)return{ask:'Nama "'+name+'" belum terdaftar. Tekan tombol sekali lagi untuk membuat akun baru.'};
       if(pw.length<4)return{err:'Password minimal 4 karakter.'};
       try{await FB.createUser(id,name,pw)}catch(e){return{err:e&&e.message==='exists'?'Nama itu baru saja dipakai. Coba masuk lagi.':'Gagal membuat akun. Coba lagi.'}}
@@ -1053,7 +1072,8 @@ function App(){
  const logout=()=>{
   flush();flushUser();
   writeRecs(readRecs().filter(x=>!(x.value&&(x.value.type==='yasin-progress'||x.value.type==='profile-name'))));
-  ['akun','akun_cache','profil_nama','profil_foto','titip_cek','tasbih_state'].forEach(LS.del);
+  ['akun','profil_nama','profil_foto','titip_cek','tasbih_state'].forEach(LS.del);
+  try{const _c=LS.json('akun_cache',{});if(acct&&acct.id)delete _c[acct.id];if(acct&&acct.name)delete _c[slug(acct.name)];LS.set('akun_cache',JSON.stringify(_c))}catch(e){LS.del('akun_cache')}
   idRef.current=null;touched.current=true;Rref.current=progToR(null);setR(Rref.current);setLoadedMsg('');setReadMsg('');
   setCek({});setMyFoto('');setAcct(null);refresh();toast('Kamu sudah keluar.')};
  const saveName=async raw=>{
@@ -1075,7 +1095,8 @@ function App(){
  const share=async()=>{
   const data={title:'Yasin Virtual untuk '+NAMA,text:'Mari kirim Al-Fatihah dan bacakan Yasin untuk Almarhum Papah '+NAMA+'.',url:location.href.split('#')[0]};
   try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(data.text+' '+data.url);toast('Ajakan disalin. Tinggal tempel ke grup keluarga.')}catch(e){toast('Tidak bisa membagikan dari perangkat ini.')}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(data.text+' '+data.url);toast('Ajakan disalin. Tinggal tempel ke grup keluarga.');return}}catch(e){}
+  toast('Tidak bisa membagikan dari perangkat ini.')};
  const downloadFoto=async it=>{
   try{
    const b=await (await fetch(it.src)).blob(),name='yasin-wasturi-'+(it.date||todayKey())+'-'+Date.now().toString(36)+'.jpg';
@@ -1098,7 +1119,7 @@ function App(){
     await He('records.create',{collection:KEY,value:{type:'titip-doa',tid:tid,gender:f.gender,name:name,parent:parent,ar:(f.ar||'').trim(),createdBy:G.trim(),groupId:GID},idempotency_key:'titip-'+tid});toast('Titip doa ditambahkan.')}
    await refresh();setBusy(false);return true
   }catch(e){toast('Belum tersimpan.');setBusy(false);return false}};
- const refreshAll=async()=>{toast('Menyegarkan data…');const ok=await syncNow();await refresh();toast(ok?'Data keluarga terbaru dimuat.':'Memakai data di perangkat ini.')};
+ const refreshAll=async()=>{toast('Menyegarkan data…');let ok=false;try{ok=await syncNow()}catch(e){ok=false}try{await refresh()}catch(e){}toast(ok?'Data keluarga terbaru dimuat.':'Memakai data di perangkat ini.')};
  const X={D,G,page,go,back,theme,toggleTheme,setThemeTo,busy,toast,toastMsg,photoOf,members,fotos,addFoto,delFoto,lb,setLb,
   step,setStep,chooser,setChooser,mode,chooseMode,font,setFont,fontLat,setFontLat,R,Rref,update,saveNow,pickVerse,loadedMsg,readMsg,markRead,openReader,
   wake,wakeOK,toggleWake,acct,login,logout,titip,rep,cek,toggleCek,clearCek,latf,setLatf,deleteRecord,saveTitip,myFoto,enter,toggleZiarah,saveNote,saveCaption,saveName,setMyPhoto,share,refreshAll};
