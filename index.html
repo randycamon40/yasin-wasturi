@@ -697,8 +697,7 @@ function Gate(){
   $('div','or','bin'),
   $('div','',h('label',{className:'l',htmlFor:'g2'},'Bin'),h('input',{id:'g2',type:'text',value:b,autoComplete:'off',onChange:e=>{setB(e.target.value);setEr('')},onKeyDown:e=>{if(e.key==='Enter')submit()}})),
   er&&h('p',{className:'err',role:'alert'},er),
-  h('button',{className:'btn',style:{marginTop:16},disabled:X.busy,onClick:submit},'Masuk Group'),
-  $('p','tc mu',{style:{fontSize:12,marginTop:14}},'Al-Fatihah untuk '+NAMA)))}
+  h('button',{className:'btn',style:{marginTop:16},disabled:X.busy,onClick:submit},'Masuk Group')))}
 /* ----- Ziarah ----- */
 function Ziarah(){
  const X=useX(),D=X.D,G=X.G,t=new Date();
