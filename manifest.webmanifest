@@ -3,7 +3,7 @@
   "short_name": "Yasin Wasturi",
   "description": "Surat Yasin virtual untuk keluarga Wasturi bin Supardi - doa, Yasin, foto, dan ziarah.",
   "id": "./index.html",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
