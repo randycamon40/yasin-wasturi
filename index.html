@@ -810,7 +810,7 @@ function Akun(){
   X.myFoto&&$('p','mu',{style:{fontSize:12,marginTop:6}},'Ukuran foto profil: '+fsize(X.myFoto)),
   h('label',{className:'btn gh mt',style:{cursor:'pointer'}},I({n:'cam',s:18}),'Pilih Foto Profil',h('input',{type:'file',accept:'image/*',style:{display:'none'},onChange:onPhoto})),
   $('div','blk',{style:{textAlign:'left'}},$('h3','','Password kamu'),
-   $('div','row',{style:{marginTop:6}},$('span','fx',{style:{fontWeight:700,letterSpacing:showPw?0:3,overflowWrap:'anywhere'}},showPw?'Tersimpan (hash, tidak bisa dilihat)':'••••••'),h('button',{className:'btn gh sm',onClick:()=>setShowPw(!showPw)},I({n:'eye',s:15}),showPw?'Sembunyikan':'Lihat')),
+   $('div','row',{style:{marginTop:6}},$('span','fx',{style:{fontWeight:700,letterSpacing:showPw?0:3,overflowWrap:'anywhere'}},showPw?(a&&a.pwPlain?a.pwPlain:'Masuk ulang sekali dengan password lama agar bisa ditampilkan'):'••••••'),h('button',{className:'btn gh sm',onClick:()=>setShowPw(!showPw)},I({n:'eye',s:15}),showPw?'Sembunyikan':'Lihat')),
    $('p','mu',{style:{fontSize:12,marginTop:6}},'Data bacaan, centang titip doa, dan tasbih ikut tersimpan di akun ini. Masuk dengan nama yang sama di HP lain untuk membukanya.')),
   h('button',{className:'btn mt',style:out?{background:'var(--er)',color:'#fff'}:{background:'var(--er2)',color:'var(--er)'},onClick:()=>{if(out){setOut(false);X.logout()}else setOut(true)}},out?'Yakin keluar?':'Keluar (Logout)'));
  return $('section','card',
@@ -1038,7 +1038,7 @@ function App(){
     const c=cache[id];
     if(c){const _hp2=await sha256Hex(pw);if(c.pw!==_hp2&&c.pw!==pw&&c.pw!=='plain:'+pw)return{err:'Password salah.'};a={name:c.name,id:id,pw:_hp2}}
     else{if(!confirmNew)return{ask:'Nama "'+name+'" belum terdaftar. Tekan tombol sekali lagi untuk membuat akun baru.'};if(pw.length<4)return{err:'Password minimal 4 karakter.'};a={name:name,id:id,pw:await sha256Hex(pw)}}}
-   cache[id]={name:a.name,pw:a.pw};LS.set('akun_cache',JSON.stringify(cache));
+   a.pwPlain=pw;cache[id]={name:a.name,pw:a.pw,pwPlain:pw};LS.set('akun_cache',JSON.stringify(cache));
    LS.set('akun',JSON.stringify(a));LS.set('profil_nama',a.name);
    if(data&&data.progress){touched.current=true;Rref.current=progToR(data.progress);setR(Rref.current);setLoadedMsg('Terakhir dibaca tersimpan.');dirty.current=true;persist()}
    if(data&&data.cek){LS.set('titip_cek',JSON.stringify(data.cek));setCek(data.cek)}
