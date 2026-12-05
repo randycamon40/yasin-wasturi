@@ -1,6 +1,6 @@
 // Service Worker - Surat Yasin Virtual Wasturi bin Supardi
 // Versi: v2 - Toleran precache agar install PWA tidak gagal karena 1 aset hilang
-const CACHE_NAME = 'yasin-wasturi-v2';
+const CACHE_NAME = 'yasin-wasturi-v5';
 const PRECACHE = [
   './',
   './index.html',
