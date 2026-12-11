@@ -207,6 +207,20 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--mu);margin-bott
 .medal.m1{background:#F2C76B;color:#4A3300}.medal.m2{background:#D5DBE5;color:#2A3447}.medal.m3{background:#E3B48F;color:#4A2A10}
 .fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:19;padding:11px 16px;border-radius:99px;background:var(--gd);color:#fff;font-weight:800;font-size:13px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .boot{min-height:100dvh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mu)}
+#qOverlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,16,28,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);touch-action:none}
+#qOverlay.show{display:flex}
+#qBox{background:var(--s1);color:var(--tx);width:100%;max-width:400px;border-radius:22px;padding:22px 20px;text-align:center;box-shadow:var(--sh);border:1px solid var(--ln)}
+#qPct{font-size:34px;font-weight:800;line-height:1.1;margin:4px 0}
+#qBarWrap{height:12px;background:var(--s2);border-radius:99px;overflow:hidden;margin:14px 0}
+#qBar{height:100%;width:0%;background:linear-gradient(90deg,var(--pr),var(--gd));transition:width .2s}
+#qAyat{font-weight:700;font-size:14px}
+#qSize,#qSurah,#qTime{color:var(--mu);font-size:13px}
+#qSurah{margin-top:8px}
+#qTime{margin-top:4px}
+#qStatus{color:var(--mu);font-size:13px;margin-top:10px}
+#qBig{font-weight:700;color:var(--pr);font-size:13px;margin-top:14px}
+#qAuto{color:var(--mu);font-size:13px;margin-top:8px}
+#qDone{color:var(--pr);font-weight:700;font-size:13px;margin-top:8px}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -215,9 +229,61 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--mu);margin-bott
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="firebase.js"></script><script defer src="libur.js"></script><script defer src="alquran.js"></script><script>window.ALQURAN_DATA=window.ALQURAN_DATA||{};
 </script>
+<script>
+(function(){
+window.addEventListener('DOMContentLoaded',function(){
+var ov=document.getElementById('qOverlay');
+if(!ov)return;
+var pctEl=document.getElementById('qPct');
+var barEl=document.getElementById('qBar');
+var ayatEl=document.getElementById('qAyat');
+var sizeEl=document.getElementById('qSize');
+var surahEl=document.getElementById('qSurah');
+var timeEl=document.getElementById('qTime');
+var statusEl=document.getElementById('qStatus');
+var autoEl=document.getElementById('qAuto');
+var doneEl=document.getElementById('qDone');
+var CACHE_KEY='alquran_full_v2';
+function fmtSize(b){if(b<1024)return b+' B';if(b<1024*1024)return (b/1024).toFixed(1)+' KB';return (b/1024/1024).toFixed(2)+' MB';}
+function prevent(e){if(ov.classList.contains('show')){e.preventDefault();}}
+function lock(on){document.body.style.overflow=on?'hidden':'';document.documentElement.style.overflow=on?'hidden':'';if(on){document.addEventListener('touchmove',prevent,{passive:false});document.addEventListener('wheel',prevent,{passive:false});}else{document.removeEventListener('touchmove',prevent);document.removeEventListener('wheel',prevent);}}
+function getCache(){try{return JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')||{};}catch(e){return{};}}
+function getRemaining(){var surahs=(window.ALQURAN_DATA&&window.ALQURAN_DATA.surahs)||[];var map={};surahs.forEach(function(s){map[s.number]=s;});var cache=getCache();var list=[];var total=0;for(var n=1;n<=114;n++){if(n===1||n===36)continue;if(cache[String(n)]&&cache[String(n)].length)continue;list.push(n);total+=(map[n]&&map[n].count)||0;}return{list:list,total:total,map:map};}
+var totalNeed=0;var doneThisSession=0;var sizeThisSession=0;var startTime=Date.now();var timer=null;
+function updateUI(){var pct=totalNeed?Math.floor(doneThisSession/totalNeed*100):100;if(pct>100)pct=100;pctEl.textContent=pct+'%';barEl.style.width=pct+'%';ayatEl.textContent=doneThisSession+' / '+totalNeed+' ayat';sizeEl.textContent=fmtSize(sizeThisSession)+' terdownload';}
+function tickTime(){var s=Math.floor((Date.now()-startTime)/1000);timeEl.textContent='Waktu: '+s+' detik';}
+async function downloadAll(){
+if(!window.ALQURAN_DATA||!window.ALQURAN_DATA.loadSurah){ov.classList.remove('show');lock(false);return;}
+var rem=getRemaining();totalNeed=rem.total;doneThisSession=0;sizeThisSession=0;
+if(totalNeed===0){ov.classList.remove('show');lock(false);return;}
+ov.classList.add('show');lock(true);statusEl.textContent='Sedang menyiapkan data surah untuk dibaca offline, sisa '+rem.list.length+' surah, mulai dari nol...';updateUI();startTime=Date.now();if(timer)clearInterval(timer);timer=setInterval(tickTime,1000);tickTime();
+for(var i=0;i<rem.list.length;i++){
+var n=rem.list[i];var info=rem.map[n]||{};surahEl.textContent='Lagi download surah '+n+' - '+(info.latin||info.name||'')+'...';
+try{
+var vs=await window.ALQURAN_DATA.loadSurah(n);
+if(!vs||!vs.length)throw new Error('gagal');
+var s=JSON.stringify(vs);sizeThisSession+=new Blob([s]).size;doneThisSession+=vs.length;updateUI();
+}catch(e){
+statusEl.textContent='Koneksi terputus di surah '+n+'.';autoEl.style.display='block';
+for(var w=10;w>0;w--){autoEl.textContent='Internet putus, mencoba lagi otomatis dalam '+w+' detik...';await new Promise(function(res){setTimeout(res,1000);});}
+autoEl.style.display='none';autoEl.textContent='Internet putus, mencoba lagi otomatis...';i--;statusEl.textContent='Mencoba lagi surah '+n+'...';continue;
+}
+}
+var rem2=getRemaining();
+if(rem2.total===0){
+if(timer)clearInterval(timer);tickTime();pctEl.textContent='100%';barEl.style.width='100%';ayatEl.textContent=totalNeed+' / '+totalNeed+' ayat';statusEl.textContent='Selesai!';surahEl.textContent='Semua ayat udah ke-cache.';doneEl.style.display='block';setTimeout(function(){ov.classList.remove('show');lock(false);},1500);
+}else{
+if(timer)clearInterval(timer);ov.classList.remove('show');lock(false);
+}
+}
+downloadAll();
+});
+})();
+</script>
 </head>
 <body>
 <div id="root"><div class="boot">Memuat…</div></div>
+<div id="qOverlay"><div id="qBox"><div style="font-size:11px;letter-spacing:.12em;color:var(--mu);font-weight:800">MENYIAPKAN OFFLINE</div><p id="qStatus">Sedang menyiapkan data surah untuk dibaca offline...</p><div id="qPct">0%</div><div id="qBarWrap"><div id="qBar"></div></div><div><b id="qAyat">0 / 0 ayat</b></div><div id="qSize">0 KB terdownload</div><div id="qSurah">-</div><div id="qTime">Waktu: 0 detik</div><p id="qBig">Sedang menyiapkan data surah untuk dibaca offline, mohon menunggu beberapa saat .....</p><p id="qAuto" style="display:none">Internet putus, mencoba lagi otomatis...</p><p id="qDone" style="display:none">Beres! Semua ayat udah ke-cache.</p></div></div>
 <script>
 window.addEventListener('DOMContentLoaded',function(){
 'use strict';
