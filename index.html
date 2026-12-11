@@ -1276,7 +1276,33 @@ ReactDOM.createRoot(document.getElementById('root')).render(h(App));
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange',function(){if(window.__swReloaded)return;window.__swReloaded=true;location.reload();});
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      function _checkSW(){try{reg.update();}catch(e){}}
+      document.addEventListener('visibilitychange',function(){if(!document.hidden)_checkSW();});
+      setInterval(_checkSW,60000);
+      reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){try{nw.postMessage({type:'SKIP_WAITING'});}catch(e){}}});});
+      if(reg.waiting){try{reg.waiting.postMessage({type:'SKIP_WAITING'});}catch(e){}}
+      (async function(){
+        try{
+          var KEY='app_build_v1';
+          function _k(h){return (h.get('etag')||'')+'|'+(h.get('last-modified')||'');}
+          var b=location.href.split('?')[0];
+          var r1=await fetch(b,{method:'HEAD',cache:'no-store'});
+          var r2=await fetch('alquran.js',{method:'HEAD',cache:'no-store'});
+          var cur=_k(r1.headers)+'||'+_k(r2.headers);
+          if(!cur||cur==='||')return;
+          var old=localStorage.getItem(KEY);
+          if(!old){localStorage.setItem(KEY,cur);return;}
+          if(old!==cur){
+            localStorage.setItem(KEY,cur);
+            try{if('caches' in window){var ks=await caches.keys();for(var k of ks){await caches.delete(k);}}}catch(e){}
+            try{await reg.update();}catch(e){}
+            if(!window.__swReloaded){window.__swReloaded=true;location.reload();}
+          }
+        }catch(e){}
+      })();
+    }).catch(function () {});
   });
 }
 </script>
