@@ -243,20 +243,29 @@ var timeEl=document.getElementById('qTime');
 var statusEl=document.getElementById('qStatus');
 var autoEl=document.getElementById('qAuto');
 var doneEl=document.getElementById('qDone');
+var qConfirm=document.getElementById('qConfirm');
+var qProgress=document.getElementById('qProgress');
+var qNeed=document.getElementById('qNeed');
+var qConfirmBtn=document.getElementById('qConfirmBtn');
+var qCancelBtn=document.getElementById('qCancelBtn');
 var CACHE_KEY='alquran_full_v2';
 function fmtSize(b){if(b<1024)return b+' B';if(b<1024*1024)return (b/1024).toFixed(1)+' KB';return (b/1024/1024).toFixed(2)+' MB';}
 function prevent(e){if(ov.classList.contains('show')){e.preventDefault();}}
 function lock(on){document.body.style.overflow=on?'hidden':'';document.documentElement.style.overflow=on?'hidden':'';if(on){document.addEventListener('touchmove',prevent,{passive:false});document.addEventListener('wheel',prevent,{passive:false});}else{document.removeEventListener('touchmove',prevent);document.removeEventListener('wheel',prevent);}}
 function getCache(){try{return JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')||{};}catch(e){return{};}}
 function getRemaining(){var surahs=(window.ALQURAN_DATA&&window.ALQURAN_DATA.surahs)||[];var map={};surahs.forEach(function(s){map[s.number]=s;});var cache=getCache();var list=[];var total=0;for(var n=1;n<=114;n++){if(n===1||n===36)continue;if(cache[String(n)]&&cache[String(n)].length)continue;list.push(n);total+=(map[n]&&map[n].count)||0;}return{list:list,total:total,map:map};}
-var totalNeed=0;var doneThisSession=0;var sizeThisSession=0;var startTime=Date.now();var timer=null;
+var totalNeed=0;var doneThisSession=0;var sizeThisSession=0;var startTime=Date.now();var timer=null;var dlPromise=null;
 function updateUI(){var pct=totalNeed?Math.floor(doneThisSession/totalNeed*100):100;if(pct>100)pct=100;pctEl.textContent=pct+'%';barEl.style.width=pct+'%';ayatEl.textContent=doneThisSession+' / '+totalNeed+' ayat';sizeEl.textContent=fmtSize(sizeThisSession)+' terdownload';}
 function tickTime(){var s=Math.floor((Date.now()-startTime)/1000);timeEl.textContent='Waktu: '+s+' detik';}
 async function downloadAll(){
 if(!window.ALQURAN_DATA||!window.ALQURAN_DATA.loadSurah){ov.classList.remove('show');lock(false);return;}
 var rem=getRemaining();totalNeed=rem.total;doneThisSession=0;sizeThisSession=0;
-if(totalNeed===0){ov.classList.remove('show');lock(false);return;}
-ov.classList.add('show');lock(true);statusEl.textContent='Sedang menyiapkan data surah untuk dibaca offline, sisa '+rem.list.length+' surah, mulai dari nol...';updateUI();startTime=Date.now();if(timer)clearInterval(timer);timer=setInterval(tickTime,1000);tickTime();
+if(totalNeed===0){ov.classList.remove('show');lock(false);return true;}
+ov.classList.add('show');lock(true);
+var _cache=getCache();var _b=0;var _a=0;Object.keys(_cache).forEach(function(k){try{var _v=_cache[k];if(Array.isArray(_v)){_b+=JSON.stringify(_v).length;_a+=_v.length;}}catch(e){}});var _avg=_a>0?(_b/_a):650;var _est=_avg*totalNeed;var _mb=(_est/1048576).toFixed(1);qNeed.textContent='sekitar '+_mb+' MB';qConfirm.style.display='block';qProgress.style.display='none';
+var _ok=await new Promise(function(res){function _onOk(){qConfirmBtn.removeEventListener('click',_onOk);qCancelBtn.removeEventListener('click',_onCancel);res(true);}function _onCancel(){qConfirmBtn.removeEventListener('click',_onOk);qCancelBtn.removeEventListener('click',_onCancel);res(false);}qConfirmBtn.addEventListener('click',_onOk);qCancelBtn.addEventListener('click',_onCancel);});
+if(!_ok){qConfirm.style.display='none';ov.classList.remove('show');lock(false);return false;}
+qConfirm.style.display='none';qProgress.style.display='block';statusEl.textContent='Sedang menyiapkan data surah untuk dibaca offline, sisa '+rem.list.length+' surah, mulai dari nol...';updateUI();startTime=Date.now();if(timer)clearInterval(timer);timer=setInterval(tickTime,1000);tickTime();
 for(var i=0;i<rem.list.length;i++){
 var n=rem.list[i];var info=rem.map[n]||{};surahEl.textContent='Lagi download surah '+n+' - '+(info.latin||info.name||'')+'...';
 try{
@@ -271,19 +280,19 @@ autoEl.style.display='none';autoEl.textContent='Internet putus, mencoba lagi oto
 }
 var rem2=getRemaining();
 if(rem2.total===0){
-if(timer)clearInterval(timer);tickTime();pctEl.textContent='100%';barEl.style.width='100%';ayatEl.textContent=totalNeed+' / '+totalNeed+' ayat';statusEl.textContent='Selesai!';surahEl.textContent='Semua ayat udah ke-cache.';doneEl.style.display='block';setTimeout(function(){ov.classList.remove('show');lock(false);},1500);
+if(timer)clearInterval(timer);tickTime();pctEl.textContent='100%';barEl.style.width='100%';ayatEl.textContent=totalNeed+' / '+totalNeed+' ayat';statusEl.textContent='Selesai!';surahEl.textContent='Semua ayat udah ke-cache.';doneEl.style.display='block';await new Promise(function(res){setTimeout(function(){ov.classList.remove('show');lock(false);res();},1500);});
 }else{
 if(timer)clearInterval(timer);ov.classList.remove('show');lock(false);
 }
 }
-downloadAll();
+window.__startQuranDownload=function(){if(dlPromise)return dlPromise;dlPromise=downloadAll().finally(function(){dlPromise=null;});return dlPromise;};
 });
 })();
 </script>
 </head>
 <body>
 <div id="root"><div class="boot">Memuat…</div></div>
-<div id="qOverlay"><div id="qBox"><div style="font-size:11px;letter-spacing:.12em;color:var(--mu);font-weight:800">MENYIAPKAN OFFLINE</div><p id="qStatus">Sedang menyiapkan data surah untuk dibaca offline...</p><div id="qPct">0%</div><div id="qBarWrap"><div id="qBar"></div></div><div><b id="qAyat">0 / 0 ayat</b></div><div id="qSize">0 KB terdownload</div><div id="qSurah">-</div><div id="qTime">Waktu: 0 detik</div><p id="qBig">Sedang menyiapkan data surah untuk dibaca offline, mohon menunggu beberapa saat .....</p><p id="qAuto" style="display:none">Internet putus, mencoba lagi otomatis...</p><p id="qDone" style="display:none">Beres! Semua ayat udah ke-cache.</p></div></div>
+<div id="qOverlay"><div id="qBox"><div id="qConfirm" style="display:none"><div style="font-size:11px;letter-spacing:.12em;color:var(--mu);font-weight:800">KONFIRMASI DOWNLOAD</div><p style="font-size:15px;font-weight:700;margin-top:10px">Data yang diperlukan <span id="qNeed">sekitar ... MB</span>.</p><p style="color:var(--mu);font-size:13px;margin-top:6px">Hanya download di awal saja</p><p style="color:var(--mu);font-size:13px;margin-top:4px">Setelah ini, Al-Qur'an bisa dibaca offline tanpa internet.</p><button id="qConfirmBtn" style="width:100%;padding:14px 16px;border-radius:16px;background:var(--pr);color:var(--prx);font-weight:700;font-size:15px;margin-top:14px">Konfirmasi untuk mengunduh</button><button id="qCancelBtn" style="width:100%;padding:12px 16px;border-radius:16px;background:var(--s2);color:var(--tx);font-weight:700;font-size:14px;margin-top:8px">Batal</button></div><div id="qProgress" style="display:none"><div style="font-size:11px;letter-spacing:.12em;color:var(--mu);font-weight:800">MENYIAPKAN OFFLINE</div><p id="qStatus">Sedang menyiapkan data surah untuk dibaca offline...</p><div id="qPct">0%</div><div id="qBarWrap"><div id="qBar"></div></div><div><b id="qAyat">0 / 0 ayat</b></div><div id="qSize">0 KB terdownload</div><div id="qSurah">-</div><div id="qTime">Waktu: 0 detik</div><p id="qBig">Sedang menyiapkan data surah untuk dibaca offline, mohon menunggu beberapa saat .....</p><p id="qAuto" style="display:none">Internet putus, mencoba lagi otomatis...</p><p id="qDone" style="display:none">Beres! Semua ayat udah ke-cache.</p></div></div></div>
 <script>
 window.addEventListener('DOMContentLoaded',function(){
 'use strict';
@@ -743,7 +752,7 @@ function Home(){
    h('button',{className:'qa gd',onClick:()=>X.go('ziarah')},$('span','ic',I({n:'cal',s:22})),$('span','',h('b',null,'Tanggal Ziarah'),$('small','','Tandai sudah ziarah'))),
    h('button',{className:'qa gd',onClick:()=>X.go('foto')},$('span','ic',I({n:'img',s:22})),$('span','',h('b',null,'Foto'),$('small','','Foto makam & lainnya'))),
    h('button',{className:'qa',onClick:()=>X.go('tasbih')},$('span','ic',I({n:'beads',s:22})),$('span','',h('b',null,'Tasbih Digital'),$('small','','Hitung dzikir, getar tiap tap'))),
-   h('button',{className:'qa',style:{gridColumn:'1 / -1'},onClick:()=>X.go('quran')},$('span','ic',I({n:'book',s:22})),$('span','',h('b',null,'Al-Qur\'an Lengkap'),$('small','','Baca 114 surah offline dari alquran.js')))),
+   h('button',{className:'qa',style:{gridColumn:'1 / -1'},onClick:()=>X.openQuran()},$('span','ic',I({n:'book',s:22})),$('span','',h('b',null,'Al-Qur\'an Lengkap'),$('small','','pilih dan baca 114 surah offline')))),
   h('button',{className:'qa',style:{width:'100%',marginTop:12,flexDirection:'row',alignItems:'center'},onClick:()=>X.go('setelan')},
    h(Avatar,{name:G||'?',size:42}),$('span','fx',h('b',null,'Akun & Profil'),$('small','',G?'Masuk sebagai: '+G:'Belum masuk. Login agar keluarga tahu')),I({n:'right'})),h('button',{className:'card',style:{width:'100%',textAlign:'left',display:'flex',alignItems:'center',gap:12,padding:'16px',cursor:'pointer',marginTop:14},onClick:()=>X.go('anggota'),'aria-label':'Lihat anggota grup'},h('div',{style:{display:'flex'}},...anggotaList(X).slice(0,2).map((m,i)=>h('div',{key:m.key,style:{marginLeft:i?'-10px':0}},h(Avatar,{name:m.name,size:38})))),$('div','fx',{style:{minWidth:0}},h('b',{style:{fontSize:16}},'Anggota Grup'),$('div','mu',{style:{fontSize:13,marginTop:2}},anggotaList(X).length+' anggota · lihat semua')),I({n:'right'})),
   $('section','card',
@@ -1217,7 +1226,8 @@ function App(){
    await refresh();setBusy(false);return true
   }catch(e){toast('Belum tersimpan.');setBusy(false);return false}};
  const refreshAll=async()=>{toast('Menyegarkan data…');let ok=false;try{ok=await syncNow()}catch(e){ok=false}try{await refresh()}catch(e){}toast(ok?'Data keluarga terbaru dimuat.':'Memakai data di perangkat ini.')};
- const X={D,G,page,go,back,theme,toggleTheme,setThemeTo,busy,toast,toastMsg,photoOf,members,fotos,addFoto,delFoto,lb,setLb,
+ const openQuran=useCallback(async()=>{try{if(window.__startQuranDownload){var ok=await window.__startQuranDownload();if(ok===false)return;}}catch(e){}go('quran');},[go]);
+const X={D,G,page,go,back,theme,toggleTheme,setThemeTo,busy,toast,toastMsg,photoOf,members,fotos,addFoto,delFoto,lb,setLb,openQuran,
   step,setStep,chooser,setChooser,mode,chooseMode,font,setFont,fontLat,setFontLat,R,Rref,update,saveNow,pickVerse,loadedMsg,readMsg,markRead,openReader,
   wake,wakeOK,toggleWake,acct,login,logout,titip,rep,cek,toggleCek,clearCek,latf,setLatf,deleteRecord,saveTitip,myFoto,enter,toggleZiarah,saveNote,saveCaption,saveName,setMyPhoto,share,refreshAll};
  const entered=D.group;
@@ -1227,7 +1237,7 @@ function App(){
   const [sid,setSid]=useState(()=>{try{const n=parseInt(localStorage.getItem('quran_sid')||'1',10);if(SURAHS.some(x=>x.number===n))return n}catch(e){}return SURAHS[0]?SURAHS[0].number:1});
   const [q,setQ]=useState('');
   const list=useMemo(()=>{const s=norm(q);return s?SURAHS.filter(x=>norm(x.name||'').includes(s)||norm(x.latin||'').includes(s)||String(x.number).includes(s)):SURAHS},[q]);
-  const cur=useMemo(()=>SURAHS.find(x=>x.number===sid)||SURAHS[0]||null,[sid]);const [tick,setTick]=useState(0);const loadRef=useRef(0);useEffect(()=>{if(!cur||cur.verses&&cur.verses.length)return;if(!window.ALQURAN_DATA||!window.ALQURAN_DATA.loadSurah)return;if(loadRef.current===cur.number)return;loadRef.current=cur.number;let on=true;window.ALQURAN_DATA.loadSurah(cur.number).then(()=>{if(on)setTick(t=>t+1)}).catch(()=>{loadRef.current=0});return()=>{on=false}},[sid]);
+  const cur=useMemo(()=>SURAHS.find(x=>x.number===sid)||SURAHS[0]||null,[sid]);const [tick,setTick]=useState(0);const loadRef=useRef(0);useEffect(()=>{if(!cur||cur.verses&&cur.verses.length)return;if(!window.ALQURAN_DATA||!window.ALQURAN_DATA.loadSurah)return;if(loadRef.current===cur.number)return;loadRef.current=cur.number;let on=true;window.ALQURAN_DATA.loadSurah(cur.number).then(()=>{if(!on)return;if(!cur.verses||!cur.verses.length)loadRef.current=0;setTick(t=>t+1)}).catch(()=>{loadRef.current=0});return()=>{on=false}},[sid]);
   return $('div','pg rd',
    h(Top,{title:'Al-Qur\'an Lengkap',back:true}),
    $('p','sub','Offline via alquran.js'),
@@ -1242,7 +1252,7 @@ function App(){
      $('h2','disp',{style:{fontSize:26,marginTop:4}},cur.latin||cur.name),
      cur.arName&&h('p',{className:'ar',style:{fontSize:28,textAlign:'center',lineHeight:1.8,marginTop:4}},cur.arName),
      $('p','mu',{style:{fontSize:12,marginTop:4}},(cur.verses||[]).length+' ayat')),
-    cur&&(!cur.verses||!cur.verses.length)&&$('section','card tc',{style:{minHeight:120}},$('p','k','MEMUAT SURAH...'),$('p','mu',{style:{fontSize:13}},'Buka sekali dengan internet untuk menyimpan surah ini offline, selanjutnya bisa offline.')),cur&&$('div','',...(cur.verses||[]).map((v,i)=>h('article',{key:cur.number+'-'+(i+1),className:'verse'},
+    cur&&(!cur.verses||!cur.verses.length)&&$('section','card tc',{style:{minHeight:120}},$('p','k','MEMUAT SURAH...'),$('p','mu',{style:{fontSize:13}},'Buka sekali dengan internet untuk menyimpan surah ini offline, selanjutnya bisa offline.'),h('button',{className:'btn sm',style:{marginTop:10},onClick:()=>{if(window.ALQURAN_DATA&&window.ALQURAN_DATA.loadSurah)window.ALQURAN_DATA.loadSurah(cur.number).then(()=>setTick(t=>t+1))}},'Coba Lagi')),cur&&$('div','',...(cur.verses||[]).map((v,i)=>h('article',{key:cur.number+'-'+(i+1),className:'verse'},
      $('div','row',$('span','vnum',i+1)),
      h('p',{className:'ar',style:{fontSize:X.font}},Array.isArray(v)?v[0]:(v.ar||'')),
      (Array.isArray(v)?v[1]:v.latin)&&$('p','lat',Array.isArray(v)?v[1]:v.latin))))))
