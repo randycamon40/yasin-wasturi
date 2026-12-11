@@ -727,8 +727,8 @@ function Home(){
  const lastDate=D.ziarah.reduce((m,z)=>z.date>m?z.date:m,'');
  const since=lastDate?Math.max(0,Math.round((new Date(todayKey()+'T00:00:00')-new Date(lastDate+'T00:00:00'))/864e5)):null;
  const now=new Date(),wd=now.getDay(),hr=now.getHours();
- const malam=(wd===4&&hr>=17)||(wd===5&&hr<18);
- const toThu=wd===4?(hr>=17?7:0):(4-wd+7)%7;
+ const malam=(wd===4);
+ const toThu=(4-wd+7)%7;
  const R=X.R,started=R.lastVerse>1||R.completed;
  const pct=Math.round(Math.min(R.lastVerse,83)/83*100);
  if(!D.group)return h(Gate);
