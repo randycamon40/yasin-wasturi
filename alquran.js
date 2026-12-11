@@ -127,5 +127,5 @@ function saveCache(n,verses){try{cache[String(n)]=verses;localStorage.setItem(CA
 async function loadSurah(n){var s=_surahs.find(function(x){return x.number===n});if(!s)return [];if(s.verses&&s.verses.length)return s.verses;if(inflight[n])return inflight[n];inflight[n]=(async function(){try{var r=await fetch('https://equran.id/api/v2/surah/'+n);var j=await r.json();var d=j.data||j;var ayat=d.ayat||d.verses||[];var vs=ayat.map(function(a){return [a.teksArab||a.ar||a.text||'', a.teksLatin||a.latin||a.transliteration||''];});if(vs.length){s.verses=vs;saveCache(n,vs);}return vs;}catch(e){return s.verses||[];}finally{delete inflight[n];}})();return inflight[n];}
 async function loadAll(){var missing=_surahs.filter(function(s){return (!s.verses||!s.verses.length)&&s.number!==1&&s.number!==36;});for(var i=0;i<missing.length;i+=6){await Promise.all(missing.slice(i,i+6).map(function(s){return loadSurah(s.number);}));}return true;}
 window.ALQURAN_DATA={yasin:_yasin,alfatihah:_alfatihah,doa:_doa,surahs:_surahs,loadSurah:loadSurah,loadAll:loadAll};
-if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(loadAll,800);});}else{setTimeout(loadAll,800);}
+/* loadAll dimatikan: cuma load surah yang dibuka, biar gak antri 112 surah */
 })();
