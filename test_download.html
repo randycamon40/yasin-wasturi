@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Download Cache Quran</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f3f0e8;color:#222}
+header{padding:16px;background:#0f5132;color:#fff;position:sticky;top:0}
+.dummy{padding:16px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#overlay{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,25,20,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#overlay.hidden{display:none}
+#box{background:#fff;width:100%;max-width:400px;border-radius:18px;padding:20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#barWrap{height:14px;background:#eee;border-radius:99px;overflow:hidden;margin:14px 0}
+#bar{height:100%;width:0%;background:#0f5132;transition:width .2s}
+.big{font-size:32px;font-weight:800;margin:4px 0}
+.mu{color:#666;font-size:13px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn-green{background:#0f5132;color:#fff}
+.btn-ghost{background:#eee}
+</style>
+</head>
+<body>
+<header><b>Yasin Wasturi - TES (bukan app utama)</b><div style="font-size:12px;opacity:.9">Di belakang overlay ini ada konten dummy buat ngetes blur + kunci scroll</div></header>
+<div class="dummy">
+<div class="card"><b>Yasin</b><p>Ini konten dummy di belakang. Kalau overlay aktif, kamu gak bisa scroll / pencet ini.</p></div>
+<div class="card"><b>Foto</b><p>Scroll ke bawah harusnya ke-kunci pas overlay muncul.</p></div>
+<div class="card"><b>Anggota Grup</b><p>Lorem ipsum dolor sit amet, scroll test.</p></div>
+<div class="card"><b>Al-Qur'an</b><p>Dummy card 4</p></div>
+<div class="card"><b>Dummy 5</b><p>Dummy card 5</p></div>
+<div class="card"><b>Dummy 6</b><p>Dummy card 6</p></div>
+<div class="card"><b>Dummy 7</b><p>Dummy card 7</p></div>
+<div class="card"><b>Dummy 8</b><p>Dummy card 8</p></div>
+<div class="card"><b>Dummy 9</b><p>Dummy card 9</p></div>
+<div class="card"><b>Dummy 10</b><p>Dummy card 10</p></div>
+</div>
+<div id="overlay">
+  <div id="box">
+    <div style="font-size:12px;letter-spacing:1px;color:#888">MENYIAPKAN OFFLINE</div>
+    <h2 style="margin:8px 0 2px">Download Ayat Al-Qur'an</h2>
+    <p class="mu" id="status">Sedang menyiapkan data surah untuk dibaca offline...</p>
+    <div class="big" id="pct">0%</div>
+    <div id="barWrap"><div id="bar"></div></div>
+    <div><b id="ayatTxt">0 / 0 ayat</b></div>
+    <div class="mu" id="sizeTxt">0 KB terdownload</div>
+    <div class="mu" id="surahTxt" style="margin-top:8px">-</div>
+    <div class="mu" id="timeTxt" style="margin-top:4px">Waktu: 0 detik</div>
+    <p class="mu" style="margin-top:14px;font-weight:700;color:#0f5132">Sedang menyiapkan data surah untuk dibaca offline, mohon menunggu beberapa saat .....</p>
+    <p class="mu" id="autoTxt" style="display:none">Internet putus, mencoba lagi otomatis...</p>
+    <p class="mu" id="doneTxt" style="display:none;color:#0f5132;font-weight:700">Beres! Semua ayat udah ke-cache. Tutup app lalu buka lagi, harusnya langsung beres tanpa download ulang.</p>
+  </div>
+</div>
+<script>
+var COUNTS = {1:7,2:286,3:200,4:176,5:120,6:165,7:206,8:75,9:129,10:109,11:123,12:111,13:43,14:52,15:99,16:128,17:111,18:110,19:98,20:135,21:112,22:78,23:118,24:64,25:77,26:227,27:93,28:88,29:69,30:60,31:34,32:30,33:73,34:54,35:45,36:83,37:182,38:88,39:75,40:85,41:54,42:53,43:89,44:59,45:37,46:35,47:38,48:29,49:18,50:45,51:60,52:49,53:62,54:55,55:78,56:96,57:29,58:22,59:24,60:13,61:14,62:11,63:11,64:18,65:12,66:12,67:30,68:52,69:52,70:44,71:28,72:28,73:20,74:56,75:40,76:31,77:50,78:40,79:46,80:42,81:29,82:19,83:36,84:25,85:22,86:17,87:19,88:26,89:30,90:20,91:15,92:21,93:11,94:8,95:8,96:19,97:5,98:8,99:8,100:11,101:11,102:8,103:3,104:9,105:5,106:4,107:7,108:3,109:6,110:3,111:5,112:4,113:5,114:6};
+var CACHE_KEY = 'tes-alquran-cache-v1';
+var cache = {};
+try{ cache = JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')||{}; }catch(e){ cache={}; }
+var overlay = document.getElementById('overlay');
+var bar = document.getElementById('bar');
+var pctEl = document.getElementById('pct');
+var ayatEl = document.getElementById('ayatTxt');
+var sizeEl = document.getElementById('sizeTxt');
+var surahEl = document.getElementById('surahTxt');
+var timeEl = document.getElementById('timeTxt');
+var statusEl = document.getElementById('status');
+var autoTxt = document.getElementById('autoTxt');
+var doneTxt = document.getElementById('doneTxt');
+var startTime = Date.now();
+var timer = null;
+var totalNeed = 0;
+var doneThisSession = 0;
+var sizeThisSession = 0;
+function fmtSize(b){ if(b<1024) return b+' B'; if(b<1024*1024) return (b/1024).toFixed(1)+' KB'; return (b/1024/1024).toFixed(2)+' MB'; }
+function lockScroll(on){ document.body.style.overflow = on ? 'hidden' : ''; }
+function getRemaining(){ var list=[]; var total=0; for(var n=1;n<=114;n++){ if(n===1||n===36) continue; if(cache[String(n)] && cache[String(n)].length) continue; list.push(n); total += COUNTS[n]||0; } return {list:list,total:total}; }
+function updateUI(){ var pct = totalNeed ? Math.floor(doneThisSession/totalNeed*100) : 100; pctEl.textContent = pct + '%'; bar.style.width = pct + '%'; ayatEl.textContent = doneThisSession + ' / ' + totalNeed + ' ayat'; sizeEl.textContent = fmtSize(sizeThisSession) + ' terdownload'; }
+function tickTime(){ var s = Math.floor((Date.now()-startTime)/1000); timeEl.textContent = 'Waktu: ' + s + ' detik'; }
+async function downloadAll(){
+  var rem = getRemaining();
+  totalNeed = rem.total;
+  doneThisSession = 0;
+  sizeThisSession = 0;
+  if(totalNeed===0){ overlay.classList.add('hidden'); lockScroll(false); return; }
+  overlay.classList.remove('hidden'); lockScroll(true);
+  statusEl.textContent = 'Sedang menyiapkan data surah untuk dibaca offline, sisa ' + rem.list.length + ' surah, mulai dari nol...';
+  updateUI();
+  startTime = Date.now();
+  if(timer) clearInterval(timer);
+  timer = setInterval(tickTime, 1000);
+  for(var i=0;i<rem.list.length;i++){
+    var n = rem.list[i];
+    surahEl.textContent = 'Lagi download surah ' + n + '...';
+    try{
+      var r = await fetch('https://equran.id/api/v2/surah/'+n);
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      var j = await r.json();
+      var d = j.data || j;
+      var ayat = d.ayat || d.verses || [];
+      var vs = ayat.map(function(a){ return [a.teksArab||a.ar||'', a.teksLatin||a.latin||'']; });
+      var s = JSON.stringify(vs);
+      sizeThisSession += new Blob([s]).size;
+      doneThisSession += vs.length;
+      cache[String(n)] = vs;
+      try{ localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }catch(e){}
+      updateUI();
+    }catch(e){
+      statusEl.textContent = 'Koneksi terputus di surah '+n+'.';
+      autoTxt.style.display = 'block';
+      if(timer) clearInterval(timer);
+      // auto coba lagi 3 detik, dari surah yang sama, tanpa tombol
+      await new Promise(function(res){ setTimeout(res, 3000); });
+      autoTxt.style.display = 'none';
+      // ulangi surah yang gagal: kurangi i biar diulang
+      i--;
+      statusEl.textContent = 'Mencoba lagi...';
+      if(timer) clearInterval(timer);
+      timer = setInterval(tickTime, 1000);
+      continue;
+    }
+  }
+  if(getRemaining().total===0){
+    if(timer) clearInterval(timer);
+    tickTime();
+    pctEl.textContent = '100%';
+    bar.style.width = '100%';
+    ayatEl.textContent = totalNeed + ' / ' + totalNeed + ' ayat';
+    statusEl.textContent = 'Selesai!';
+    surahEl.textContent = 'Semua ayat udah ke-cache.';
+    doneTxt.style.display = 'block';
+    setTimeout(function(){ overlay.classList.add('hidden'); lockScroll(false); }, 1500);
+  }
+}
+// Reset cuma lewat hapus data browser, gak ada tombol.
+downloadAll();
+</script>
+</body>
+</html>
